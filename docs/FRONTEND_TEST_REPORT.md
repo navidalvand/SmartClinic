@@ -13,7 +13,15 @@ Independent visual and browser checks used Google Chrome for Testing 160.0.8195.
 
 ## Performance evidence boundary
 
-Three fresh login contexts in the lab reported LCP 3.284, 2.172, and 0.536 seconds, with observed CLS 0 and approximately 202 KiB compressed initial scripts. Other lab measurements were invalidated by shared-host registration/navigation timeouts, so no p75, field INP, or complete FE-31 pass is claimed. Re-run under repeatable low-contention hardware with separate route sampling. A first browser run that times out on cold Next compilation is not a pass and should not be confused with a transaction outcome.
+In three fresh Chrome contexts per route (loopback, no artificial throttling, shared 9-vCPU host), the earlier production snapshot measured:
+
+| Route and viewport     | Lab LCP range                 | Observed CLS | Initial compressed JS |
+| ---------------------- | ----------------------------- | ------------ | --------------------- |
+| Login mobile           | 0.536–3.284 s, median 2.172 s | 0            | 202 KiB               |
+| Patient chat at 390 px | 2.120–2.844 s, median 2.336 s | 0.181–0.184  | 202 KiB               |
+| Doctor week at 1440 px | 1.248–2.524 s, median 2.420 s | 0.0543       | 288 KiB               |
+
+Patient chat exceeded the proposed 0.10 CLS target. The later implementation reserves room for the mobile header's asynchronous facts and provider badge. Verify the effect on a fresh production build and audit font/shell transitions with attributed shift entries. The 200 KiB compressed auth/patient aim was narrowly missed. No p75 field metric, INP, physical mobile keyboard validation or Lighthouse score is claimed. A browser run that times out on cold Next compilation is not a pass and should not be confused with a transaction outcome.
 
 ## Reproduce
 

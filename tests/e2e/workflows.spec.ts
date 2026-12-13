@@ -302,7 +302,9 @@ test("FE-17/19/20/21 appointment overlap, grounded summary, owned-only access an
     await expect(plannedDay).toBeChecked();
     await plannedDay.uncheck();
     await page.getByRole("button", { name: "Save weekly hours", exact: true }).click();
-    await expect(page.getByRole("alert")).toContainText(/would affect existing appointments/);
+    await expect(
+      page.getByRole("alert").filter({ hasText: /would affect existing appointments/ }),
+    ).toBeVisible();
     await expect(plannedDay).not.toBeChecked();
     expect((await scopedGet<RuleSet>(page.request, "/doctor/availability-rules")).revision).toBe(
       previous.revision,

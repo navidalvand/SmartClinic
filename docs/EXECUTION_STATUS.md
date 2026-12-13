@@ -17,7 +17,7 @@ Current status: **release candidate for a synthetic assessment; not submission-r
 
 The four exact owner-supplied documents were acquired and hashed outside the public tree. The public GitHub repository was empty before initialization. Six primary coding workstreams and two independent review workstreams used host-supported **GPT 6.2 Sol / max**, separate from the application's model/provider IDs. No OpenAI runtime credential was present. No public clinical deployment, personal data or paid services were used.
 
-The first candidate CI run found a formatting defect. The next hosted run passed setup, formatting, lint, typecheck, fresh migrations, unit/eval and integration tests and both builds, then the seed guard refused to overwrite that run's integration fixture clinic. The workflow now provisions distinct databases for browser and integration fixtures; the seed guard was not weakened.
+The first candidate CI run found a formatting defect. The next hosted run passed setup, formatting, lint, typecheck, fresh migrations, unit/eval and integration tests and both builds, then the seed guard refused to overwrite that run's integration fixture clinic. The workflow now provisions distinct databases for browser and integration fixtures; the seed guard was not weakened. With separate databases the next hosted run passed setup, builds and all 91 backend tests again, and executed the browser suite: 16 passed, 1 development-gallery case was intentionally skipped in production, and 3 verifications failed. The failures were browser CSS zero-time serialization, an unscoped alert locator, and weekly-hours accessible names. These are corrected and must be rerun on the next hosted commit.
 
 ## Resume
 

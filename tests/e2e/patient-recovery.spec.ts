@@ -55,15 +55,19 @@ test("FE-11/29 slow transport stays pending without pretending to book; incompat
     await new Promise<void>((done) => setTimeout(done, 1200));
     return route.fulfill({ status: current.status(), json: { ...body, ui: { type: "FUTURE_UI_VARIANT" } } });
   });
-  await page.getByLabel("Message", { exact: true }).fill("What are the clinic hours?");
-  await page.getByRole("button", { name: "Send message" }).click();
-  await expect(page.getByText("Waiting for the assistant…", { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
-  await expect(page.getByText("This response cannot be displayed safely", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Confirm booking", exact: true })).toHaveCount(0);
-  expect(
-    (await scopedGet<{ appointments: Appointment[] }>(page.request, "/appointments")).appointments,
-  ).toHaveLength(0);
+  try {
+    await page.getByLabel("Message", { exact: true }).fill("What are the clinic hours?");
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect(page.getByText("Waiting for the assistant…", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Send message" })).toBeDisabled();
+    await expect(page.getByText("This response cannot be displayed safely", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Confirm booking", exact: true })).toHaveCount(0);
+    expect(
+      (await scopedGet<{ appointments: Appointment[] }>(page.request, "/appointments")).appointments,
+    ).toHaveLength(0);
+  } finally {
+    await page.unrouteAll({ behavior: "wait" });
+  }
 });
 
 test("FE-12 genuine commit with lost response reconciles by exact action, never a second write", async ({
@@ -122,7 +126,7 @@ test("FE-01/24/25/26/28/30 patient auth and mobile workspace accessibility plus 
     await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue("--duration-normal").trim(),
     ),
-  ).toBe("0ms");
+  ).toMatch(/^0(?:ms|s)$/u);
   await page.getByLabel("Message", { exact: true }).focus();
   await expect(page.getByLabel("Message", { exact: true })).toBeFocused();
   await expect(page.getByLabel("Message", { exact: true })).toBeInViewport();

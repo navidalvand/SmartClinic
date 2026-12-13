@@ -979,7 +979,7 @@ export function ChatWorkspace({
               ref={compose}
               rows={1}
               maxLength={maxMessage}
-              placeholder="Ask about appointments or clinic information…"
+              placeholder="Ask about appointments…"
               onKeyDown={keySend}
               onChange={(event) => setDraft(event.currentTarget.value)}
               disabled={unresolvedReview || !online}

@@ -273,7 +273,7 @@ function WeeklyAvailability({
                       <button
                         className="doctor-text-button doctor-inline"
                         type="button"
-                        aria-label={`Add ${label} interval`}
+                        aria-label={`Add interval on ${label}`}
                         onClick={() => {
                           const next = blankRule(day);
                           modify((previous) => [...previous, next]);
