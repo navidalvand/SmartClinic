@@ -1,0 +1,16 @@
+node_modules/
+.next/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+playwright-report/
+test-results/
+artifacts/
+*.webm
+*.mp4
+*.sqlite*
