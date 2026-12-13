@@ -91,6 +91,9 @@ async function awaitMain() {
       await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
       await banner(page, "SmartClinic • Synthetic assessment • Deterministic demo AI");
       await uiRegister(page, person);
+      expect((await scopedGet<{ providerMode: string }>(page.request, "/conversations")).providerMode).toBe(
+        "mock",
+      );
       await banner(page, "A patient account starts outside chat. No real medical records are collected.");
       await chat(page, "What are the clinic hours?");
       await expect(page.getByText(/Saturday through Thursday, 09:00–17:00/)).toBeVisible();
@@ -152,7 +155,8 @@ async function awaitMain() {
           exact: true,
         }),
       ).toBeVisible({ timeout: 35000 });
-      await expect(page.getByText(/mild headache/i).first()).toBeVisible({ timeout: 35000 });
+      await expect(page.getByText("headache", { exact: true })).toBeVisible({ timeout: 35000 });
+      await expect(page.getByText("for two days", { exact: true })).toBeVisible();
       await banner(page, "The worker generates an appointment-scoped summary. It is not a diagnosis.");
     });
     await scene("03-appointment-management", async (page) => {

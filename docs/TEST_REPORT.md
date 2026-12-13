@@ -20,6 +20,12 @@ All records and scenario text were synthetic. Verification used Node 24.24.0, pn
 - `pnpm test`; `pnpm build`; `pnpm audit --audit-level high`.
 - Never point test fixtures at a live or real-patient database. Smoke and Docker/worker deployment checks differ; not all container operations have been verified on this host.
 
+## Final application pin
+
+[Hosted CI for c2f5240](https://github.com/navidalvand/SmartClinic/actions/runs/49135687267) passed all 91 backend/unit/evaluation tests plus 19 production-browser tests. The only production skip was the deliberately disabled fixture gallery, which passed separately in development. A separate clean-clone PostgreSQL run also passed 91 tests with V8 coverage across API source: 91.07% lines, 82.60% branches. Auth and deterministic safety branch coverage were 88.19% and 90.91%; scheduling and orchestration were below the proposed individual 80% target at 74.42% and 76.68%. This is coverage evidence, not proof that all paths were executed.
+
+For the isolated synthetic cold backup check, the PostgreSQL 17.12 server was stopped with pg_ctl, the closed cluster copied and started again on an isolated loopback listener. A before/after digest of synthetic identity/appointment IDs and row counts matched, including pending transactional jobs. This does not substitute for operating a production retention or recovery program.
+
 ## Independent load check
 
 The scheduling specialist seeded 10,000 synthetic calendar rows in real PostgreSQL and measured same-host HTTP / write transactions with the provider disabled for that workload (Linux 9 vCPU and 9,967 MiB RAM, shared host load 33.6–34.2, pool size 10). Of 200 seven-day calendar GETs after 20 warm-ups, all succeeded; p50 was 2,386.9 ms and p95 was 3,235.5 ms. In a separate burst of 20 valid scheduling-service calls across three doctors, 11 persisted, one returned busy and eight hit pool-acquisition timeouts; all-attempt p95 was 4,844.9 ms. Exactly 10,011 rows were persisted after the run. This missed the proposed 300/500 ms targets under contention; it is not a capacity estimate for a dedicated deployment. Repeat on a quiet dedicated host, instrument pool acquisition and query durations separately, and profile before changing concurrency limits.

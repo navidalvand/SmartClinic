@@ -8,8 +8,12 @@ Independent visual and browser checks used Google Chrome for Testing 160.0.8195.
 - At 390 px, an urgent report showed a single accessible referral. There was no routine confirmation or composer, and the copy did not claim dispatch.
 - The clinician week grid and narrow agenda rendered; block creation/edit/removal, weekly rule save/discard, appointment-overlap rejection, scoped pre-visit summary access, completion precondition and focus restoration were exercised against the real API. An unassigned clinician could not read the visit.
 - The independent visual pass checked 320, 390, 768, 1024 and 1440 widths; the composer remained visible in the simulated 320×560 viewport, and Escape returned focus from the block dialog to its trigger.
-- An early automated axe audit found a serious visible/accessibility name mismatch on two shared links (visible `SmartClinic`, accessibility label `Smart Clinic home`). The labels were corrected to preserve the visible name. Do not count the earlier axe run as green; rerun the six shared states on the corrected build.
+- An early automated axe audit found a serious visible/accessibility name mismatch on two shared links (visible `SmartClinic`, accessibility label `Smart Clinic home`). The labels were corrected to preserve the visible name, including the weekly-hours buttons. The final hosted browser run passed the patient and clinician accessibility gates without suppressing axe rules.
 - The manual reviewer checked rendered desktop/mobile states and keyboard actions. There has been no representative user study, physical mobile keyboard matrix, or manual screen-reader certification.
+
+## Final executable browser gates
+
+[Hosted application CI](https://github.com/navidalvand/SmartClinic/actions/runs/49135687267) passed **19 production-browser checks**. One fixture gallery case was intentionally skipped in production; an isolated dev-app rerun passed the same gallery keyboard/focus test, with a rendered screenshot. Both paths ran against a seeded real backend, with deterministic AI. An earlier browser run found accessibility mismatches, CSS zero-time serialization differences and an ambiguous test selector; the corrected run passed.
 
 ## Performance evidence boundary
 
