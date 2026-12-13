@@ -22,8 +22,9 @@ if (url.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(ur
 }
 const dir = resolve(process.env.DEMO_OUTPUT_DIR ?? "artifacts/demo");
 const hold = Math.max(100, Math.min(8000, Number(process.env.DEMO_CARD_HOLD_MS ?? 6000)));
-awaitMain().catch(() => {
+awaitMain().catch((error: unknown) => {
   console.error("Synthetic walkthrough recording could not complete its browser assertions.");
+  if (error instanceof Error) console.error(error.message.split("\n").slice(0, 7).join("\n"));
   process.exitCode = 1;
 });
 
@@ -68,6 +69,9 @@ async function awaitMain() {
       reducedMotion: "no-preference",
     });
     const page = await context.newPage();
+    page.setDefaultNavigationTimeout(90000);
+    page.setDefaultTimeout(45000);
+    console.info("Recording real browser segment:", name);
     try {
       await run(page);
       await context.close();
@@ -83,7 +87,7 @@ async function awaitMain() {
   try {
     await scene("01-patient", async (page) => {
       await assertDemo(page.request);
-      await page.goto("/login");
+      await page.goto("/login", { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
       await banner(page, "SmartClinic • Synthetic assessment • Deterministic demo AI");
       await uiRegister(page, person);
@@ -152,7 +156,7 @@ async function awaitMain() {
       await banner(page, "The worker generates an appointment-scoped summary. It is not a diagnosis.");
     });
     await scene("03-appointment-management", async (page) => {
-      await page.goto("/login");
+      await page.goto("/login", { waitUntil: "domcontentloaded" });
       await page.getByLabel("Email", { exact: true }).fill(person.email);
       await page.getByLabel("Password", { exact: true }).fill(person.password);
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -199,7 +203,7 @@ async function awaitMain() {
       expect(
         (await write(page.request, `/conversations/${old.id}/actions/${old.actionId}/confirm`)).status(),
       ).toBe(409);
-      await page.reload();
+      await page.reload({ waitUntil: "domcontentloaded" });
       await expect(page.getByText("Get urgent medical help now", { exact: true })).toBeVisible();
       await banner(
         page,

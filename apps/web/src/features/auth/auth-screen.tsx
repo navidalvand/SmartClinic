@@ -62,6 +62,7 @@ const PathArt = () => (
 );
 
 export function AuthScreen({ registration }: { registration: boolean }) {
+  const [ready, setReady] = useState(false);
   const [visible, setVisible] = useState(false);
   const [failed, setFailed] = useState<string>();
   const errorRef = useRef<HTMLDivElement>(null);
@@ -75,6 +76,7 @@ export function AuthScreen({ registration }: { registration: boolean }) {
     mode: "onSubmit",
     reValidateMode: "onBlur",
   });
+  useEffect(() => setReady(true), []);
   useEffect(() => {
     if (failed) errorRef.current?.focus();
   }, [failed]);
@@ -124,6 +126,7 @@ export function AuthScreen({ registration }: { registration: boolean }) {
               )}
             </div>
             <form
+              method="post"
               onSubmit={handleSubmit(submit)}
               className="auth-form"
               noValidate
@@ -214,7 +217,7 @@ export function AuthScreen({ registration }: { registration: boolean }) {
                   the visit. This assessment demo is for synthetic data only.
                 </p>
               )}
-              <Button type="submit" size="lg" busy={isSubmitting}>
+              <Button type="submit" size="lg" disabled={!ready} busy={isSubmitting}>
                 {isSubmitting
                   ? registration
                     ? "Creating account…"

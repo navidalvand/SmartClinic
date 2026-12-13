@@ -53,15 +53,13 @@ export async function createApp(): Promise<NestExpressApplication> {
     res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
     if (config.SESSION_COOKIE_SECURE) res.setHeader("Strict-Transport-Security", "max-age=31536000");
     if (req.method === "TRACE" || req.method === "CONNECT") {
-      res
-        .status(405)
-        .json({
-          error: {
-            code: "METHOD_NOT_ALLOWED",
-            message: "This request method is not supported.",
-            requestId: id,
-          },
-        });
+      res.status(405).json({
+        error: {
+          code: "METHOD_NOT_ALLOWED",
+          message: "This request method is not supported.",
+          requestId: id,
+        },
+      });
       return;
     }
     next();
@@ -72,11 +70,9 @@ export async function createApp(): Promise<NestExpressApplication> {
       error.type === "entity.too.large" ? 413 : error.type === "encoding.unsupported" ? 415 : 400;
     const code =
       status === 413 ? "PAYLOAD_TOO_LARGE" : status === 415 ? "UNSUPPORTED_MEDIA_TYPE" : "INVALID_REQUEST";
-    res
-      .status(status)
-      .json({
-        error: { code, message: "The request body could not be accepted.", requestId: res.locals.requestId },
-      });
+    res.status(status).json({
+      error: { code, message: "The request body could not be accepted.", requestId: res.locals.requestId },
+    });
   });
   app.useGlobalFilters(new SafeExceptionFilter());
   const openapi = new DocumentBuilder()

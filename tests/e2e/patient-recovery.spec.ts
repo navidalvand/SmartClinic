@@ -5,6 +5,7 @@ import {
   assertDemo,
   doctors,
   message,
+  origin,
   patientFixture,
   proposedBooking,
   scopedGet,
@@ -101,7 +102,7 @@ test("FE-12 genuine commit with lost response reconciles by exact action, never 
 test("FE-01/24/25/26/28/30 patient auth and mobile workspace accessibility plus offline send stop", async ({
   page,
   context,
-}) => {
+}, testInfo) => {
   const dimensions = { width: 390, height: 844 };
   await page.setViewportSize(dimensions);
   await page.goto("/login");
@@ -197,5 +198,17 @@ test("FE-28 real synthetic app renders at four reference sizes without horizonta
       path: testInfo.outputPath(`assistant-${width}x${height}.png`),
       animations: "disabled",
     });
+  }
+});
+
+test("FE-21 auth cannot put credentials into the URL before client hydration", async ({ browser }) => {
+  const isolate = await browser.newContext({ javaScriptEnabled: false, baseURL: origin });
+  try {
+    const page = await isolate.newPage();
+    await page.goto("/login", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeDisabled();
+    await expect(page.locator("form.auth-form")).toHaveAttribute("method", "post");
+  } finally {
+    await isolate.close();
   }
 });

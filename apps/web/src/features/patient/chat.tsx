@@ -15,7 +15,7 @@ import {
   ShieldCheck,
   WifiOff,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { type z } from "zod";
 import { Alert, Brand, Button, DateTimeLabel, ErrorState, LoadingState, Panel } from "../../components/ui";
@@ -57,15 +57,6 @@ function localStateChanged() {
   }
 }
 
-function timeLabel(value: string, zone: string | undefined) {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: zone ?? "UTC",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date(value));
-}
-
 function HistoryChoices({
   entries,
   current,
@@ -87,7 +78,7 @@ function HistoryChoices({
       <p className="eyebrow chat-history-label">Recent conversations</p>
       {entries.length === 0 && <p className="caption history-empty">Your conversations will appear here.</p>}
       <ul className="history-list">
-        {entries.slice(0, 30).map((entry, index) => {
+        {entries.map((entry, index) => {
           const label = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(
             new Date(entry.createdAt),
           );
@@ -272,7 +263,28 @@ export function ChatWorkspace({
   const hiddenTimeline =
     messages.isError && messages.error instanceof ApiError && [401, 403, 404].includes(messages.error.status);
   const timelineFromServer = !hiddenTimeline ? (messages.data?.messages ?? []) : [];
-  const localTurn = lastTurn?.id === current ? lastTurn.result : null;
+  const matchingMessage =
+    lastTurn?.id === current
+      ? timelineFromServer.findIndex((message) => message.clientMessageId === lastTurn.request.id)
+      : -1;
+  const serverHasReply =
+    matchingMessage >= 0 && timelineFromServer[matchingMessage + 1]?.role === "ASSISTANT";
+  const localTurn = lastTurn?.id === current && !serverHasReply ? lastTurn.result : null;
+  const timezone = clinic.data?.timezone ?? "UTC";
+  const dayFormat = useMemo(
+    () => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: timezone }),
+    [timezone],
+  );
+  const clockFormat = useMemo(
+    () =>
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: timezone,
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }),
+    [timezone],
+  );
   const localUi = localTurn ? readUi(localTurn.ui) : null;
   const emergencyText =
     (localUi?.type === "EMERGENCY_REFERRAL"
@@ -815,10 +827,6 @@ export function ChatWorkspace({
             const isHistoricalRestriction =
               messageUi?.type === "EMERGENCY_REFERRAL" || messageUi?.type === "SAFETY_FALLBACK";
             const previous = timelineFromServer[index - 1];
-            const dayFormat = new Intl.DateTimeFormat("en-GB", {
-              dateStyle: "medium",
-              timeZone: clinic.data?.timezone ?? "UTC",
-            });
             const day = dayFormat.format(new Date(message.createdAt));
             const newDay = !previous || day !== dayFormat.format(new Date(previous.createdAt));
             return (
@@ -842,17 +850,15 @@ export function ChatWorkspace({
                   <Bubble
                     by={message.role}
                     text={message.text}
-                    time={timeLabel(message.createdAt, clinic.data?.timezone)}
+                    time={clockFormat.format(new Date(message.createdAt))}
                   />
                 )}
               </div>
             );
           })}
-          {lastTurn && lastTurn.id === current && (
+          {lastTurn && localTurn && (
             <>
-              {!timelineFromServer.some((message) => message.clientMessageId === lastTurn.request.id) && (
-                <Bubble by="USER" text={lastTurn.request.label} />
-              )}
+              {matchingMessage < 0 && <Bubble by="USER" text={lastTurn.request.label} />}
               {localUi?.type !== "EMERGENCY_REFERRAL" &&
                 localUi?.type !== "SAFETY_FALLBACK" &&
                 !knownEmergency && <Bubble by="ASSISTANT" text={lastTurn.result.assistant.text} />}

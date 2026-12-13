@@ -1,4 +1,4 @@
-import { ArgumentsHost, Catch, HttpException, type ExceptionFilter } from "@nestjs/common";
+import { type ArgumentsHost, Catch, HttpException, type ExceptionFilter } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
 import { ZodError } from "zod";

@@ -27,15 +27,7 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts",
-    ".next/doctor-e2e.fj2HcQ/types/**/*.ts",
-    ".next/doctor-e2e.fj2HcQ/dev/types/**/*.ts",
-    ".next-visual/types/**/*.ts",
-    ".next-visual/dev/types/**/*.ts",
-    ".next-patient/types/**/*.ts",
-    ".next-patient/dev/types/**/*.ts",
-    ".next-video/types/**/*.ts",
-    ".next-video/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }

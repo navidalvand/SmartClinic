@@ -292,6 +292,24 @@ test("FE-17/19/20/21 appointment overlap, grounded summary, owned-only access an
     await expect(unauthorized.getByText(person.displayName, { exact: true })).toHaveCount(0);
     await page.getByRole("link", { name: "Back to calendar", exact: true }).click();
     await expect(ownVisit).toBeFocused();
+    const previous = await scopedGet<RuleSet>(page.request, "/doctor/availability-rules");
+    const localDate = clinicInput(visit.startAt, zone).slice(0, 10);
+    const weekday = new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "UTC" }).format(
+      new Date(`${localDate}T12:00:00Z`),
+    );
+    await page.goto("/doctor/schedule");
+    const plannedDay = page.getByRole("checkbox", { name: `Working ${weekday}` });
+    await expect(plannedDay).toBeChecked();
+    await plannedDay.uncheck();
+    await page.getByRole("button", { name: "Save weekly hours", exact: true }).click();
+    await expect(page.getByRole("alert")).toContainText(/would affect existing appointments/);
+    await expect(plannedDay).not.toBeChecked();
+    expect((await scopedGet<RuleSet>(page.request, "/doctor/availability-rules")).revision).toBe(
+      previous.revision,
+    );
+    expect((await scopedGet<Appointment>(patient.request, `/appointments/${visit.id}`)).status).toBe(
+      "CONFIRMED",
+    );
   } finally {
     await Promise.all([patient.close(), wrongDoctor.close()]);
   }
@@ -457,7 +475,7 @@ test("FE-07/13/29 new chat input supersedes a pending review; clinical HTML is o
   ).toBe(409);
   await page.goto(`/patient/chat?conversation=${old.id}`);
   await sendChat(page, "Can I book an appointment? <b>literal marker</b>");
-  await expect(page.locator(".bubble-you p").getByText(/<b>literal marker<\/b>/)).toBeVisible();
+  await expect(page.locator(".bubble-you p").filter({ hasText: /<b>literal marker<\/b>/ })).toBeVisible();
   expect(await page.locator(".bubble-you p b").count()).toBe(0);
   expect((await findCommitted(page)).appointments).toHaveLength(0);
 });

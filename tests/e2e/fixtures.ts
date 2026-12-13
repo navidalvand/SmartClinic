@@ -72,23 +72,53 @@ export async function apiLogin(request: APIRequestContext, doctor: DoctorFixture
   return response.json();
 }
 
+async function clearPasswordOnFailure(page: Page) {
+  // Playwright's failure diagnostics may inspect a form while it is still pending.
+  // Leave credentials (even disposable local fixture passwords) out of those snapshots.
+  await page
+    .locator("input[autocomplete='current-password'], input[autocomplete='new-password']")
+    .evaluateAll((fields) =>
+      fields.forEach((field) => {
+        if (field instanceof HTMLInputElement) {
+          field.value = "";
+          field.removeAttribute("value");
+        }
+      }),
+    )
+    .catch(() => undefined);
+}
+
 export async function uiLogin(page: Page, doctor: DoctorFixture) {
   const password = process.env[doctor.variable];
   if (!password) throw new Error(`Seed the isolated DB and provide ${doctor.variable} before running E2E.`);
-  await page.goto("/login");
-  await page.getByLabel("Email", { exact: true }).fill(doctor.email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(/\/doctor\/calendar/);
+  await page.goto("/login", { waitUntil: "domcontentloaded" });
+  try {
+    await page.getByLabel("Email", { exact: true }).fill(doctor.email);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await Promise.all([
+      page.waitForURL(/\/doctor\/calendar$/, { waitUntil: "domcontentloaded", timeout: 30000 }),
+      page.getByRole("button", { name: "Sign in", exact: true }).click(),
+    ]);
+  } catch (error) {
+    await clearPasswordOnFailure(page);
+    throw error;
+  }
 }
 
 export async function uiRegister(page: Page, person: ReturnType<typeof patientFixture>) {
-  await page.goto("/register");
-  await page.getByLabel("Name", { exact: true }).fill(person.displayName);
-  await page.getByLabel("Email", { exact: true }).fill(person.email);
-  await page.getByLabel("Password", { exact: true }).fill(person.password);
-  await page.getByRole("button", { name: "Create patient account", exact: true }).click();
-  await expect(page).toHaveURL(/\/patient\/chat/);
+  await page.goto("/register", { waitUntil: "domcontentloaded" });
+  try {
+    await page.getByLabel("Name", { exact: true }).fill(person.displayName);
+    await page.getByLabel("Email", { exact: true }).fill(person.email);
+    await page.getByLabel("Password", { exact: true }).fill(person.password);
+    await Promise.all([
+      page.waitForURL(/\/patient\/chat$/, { waitUntil: "domcontentloaded", timeout: 30000 }),
+      page.getByRole("button", { name: "Create patient account", exact: true }).click(),
+    ]);
+  } catch (error) {
+    await clearPasswordOnFailure(page);
+    throw error;
+  }
 }
 
 export async function apiRegister(request: APIRequestContext, person: ReturnType<typeof patientFixture>) {
