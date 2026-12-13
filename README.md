@@ -65,3 +65,18 @@ pnpm test:e2e
 ```
 
 For help reproducing the user journeys see [demo steps](docs/DEMO.md). See the [backend test report](docs/TEST_REPORT.md) and [frontend test report](docs/FRONTEND_TEST_REPORT.md) for results, failure cases and limitations. A passing test double or a script is not a live-provider verification or demo recording.
+
+## Free hosted assessment demo
+
+The [Render Blueprint](render.yaml) builds from GitHub and provisions a free web service
+and a private PostgreSQL 17 database in the same region. The web service runs Next.js,
+a loopback-only NestJS API, and the PostgreSQL worker. Startup migrates the database,
+seeds the disposable synthetic clinic, and checks private readiness before starting Next.js.
+The hosted demo always uses the deterministic mock model and logging-only reminders.
+
+Render generates distinct passwords for the five fixture accounts. Retrieve them
+privately from the web service's Environment tab. Keep the fixture credentials out of
+source control and share only with authorized reviewers. Run the app with synthetic data only.
+
+The free web service can sleep after inactivity, including its worker, and the free
+database expires after 30 days. The hosted demo is intended for short assessment reviews.
