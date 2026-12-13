@@ -1,6 +1,7 @@
 .doctor-workspace {
   width: min(100%, 88rem);
   margin-inline: auto;
+  padding: clamp(0.875rem, 2.2vw, 2rem) clamp(0.75rem, 2.25vw, 2rem) 2rem;
   display: grid;
   gap: 1.25rem;
   color: var(--foreground, #14252c);

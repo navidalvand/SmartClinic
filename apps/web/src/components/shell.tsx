@@ -67,7 +67,7 @@ export function AppShell({ role, title, children }: { role: Role; title?: string
         Skip to main content
       </a>
       <aside className="shell-sidebar">
-        <Link href={homePath(role)} className="shell-brand" prefetch={false} aria-label="Smart Clinic home">
+        <Link href={homePath(role)} className="shell-brand" prefetch={false} aria-label="SmartClinic home">
           <Brand />
         </Link>
         <div className="sidebar-content">
@@ -89,7 +89,7 @@ export function AppShell({ role, title, children }: { role: Role; title?: string
           href={homePath(role)}
           className="shell-brand mobile-brand"
           prefetch={false}
-          aria-label="Smart Clinic home"
+          aria-label="SmartClinic home"
         >
           <Brand />
         </Link>

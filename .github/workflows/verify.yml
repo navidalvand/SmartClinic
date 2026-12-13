@@ -22,7 +22,7 @@ jobs:
     env:
       CI: "true"
       NEXT_TELEMETRY_DISABLED: "1"
-      DATABASE_URL: postgresql://smartclinic:disposable_ci_only@127.0.0.1:5432/smartclinic_ci
+      DATABASE_URL: postgresql://smartclinic:disposable_ci_only@127.0.0.1:5432/smartclinic
       TEST_DATABASE_URL: postgresql://smartclinic:disposable_ci_only@127.0.0.1:5432/smartclinic_ci
       APP_ORIGIN: http://localhost:3000
       API_ORIGIN: http://127.0.0.1:4100
@@ -44,7 +44,9 @@ jobs:
       - run: corepack enable && corepack prepare pnpm@11.25.0 --activate
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check && pnpm lint && pnpm typecheck
-      - run: pnpm db:validate && pnpm db:migrate && pnpm db:migrate
+      - name: Isolate browser demo from integration-test data
+        run: docker exec "${{ job.services.postgres.id }}" psql -U smartclinic -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE smartclinic'
+      - run: pnpm db:validate && pnpm db:migrate && pnpm db:migrate && DATABASE_URL="$TEST_DATABASE_URL" pnpm db:migrate
       - run: pnpm test && pnpm test:integration
       - run: pnpm build && pnpm db:seed
       - run: pnpm exec playwright install --with-deps chromium
