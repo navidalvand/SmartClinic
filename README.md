@@ -4,6 +4,14 @@ An AI-assisted scheduling demo for a **synthetic** clinic. Patients use one assi
 
 Read [architecture](ARCHITECTURE.md), [execution status](docs/EXECUTION_STATUS.md), and the [requirement matrix](docs/REQUIREMENTS_TRACEABILITY.md) for what is implemented versus what has actually passed.
 
+## Demo walkthrough
+
+[![Watch the SmartClinic video walkthrough](docs/media/SmartClinic_Walkthrough_Preview.jpg)](docs/media/SmartClinic_Walkthrough.mp4)
+
+[Watch the 2:41 walkthrough](docs/media/SmartClinic_Walkthrough.mp4) · [Download MP4](https://raw.githubusercontent.com/navidalvand/SmartClinic/main/docs/media/SmartClinic_Walkthrough.mp4)
+
+See the patient and clinician workflows, including emergency guardrails, using synthetic data and demo AI.
+
 ## Run locally
 
 Requires Node **24.24.0**, pnpm **11.25.0** and a disposable PostgreSQL **17** database with permission to install `btree_gist` for migrations. Use a scoped Postgres role, never a shared production DB. This demo binds web/API to local loopback by default.
