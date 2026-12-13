@@ -1,0 +1,59 @@
+name: SmartClinic verification
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:17.12-bookworm
+        env:
+          POSTGRES_USER: smartclinic
+          POSTGRES_PASSWORD: disposable_ci_only
+          POSTGRES_DB: smartclinic_ci
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U smartclinic -d smartclinic_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: postgresql://smartclinic:disposable_ci_only@127.0.0.1:5432/smartclinic_ci
+      TEST_DATABASE_URL: postgresql://smartclinic:disposable_ci_only@127.0.0.1:5432/smartclinic_ci
+      APP_ORIGIN: http://localhost:3000
+      API_ORIGIN: http://127.0.0.1:4100
+      PLAYWRIGHT_BASE_URL: http://localhost:3000
+      AI_PROVIDER: mock
+      DEMO_SEED_ENABLED: "true"
+      DEMO_PATIENT_PASSWORD: generated-ci-patient-only
+      DEMO_PATIENT_PASSWORD_2: generated-ci-second-patient-only
+      DEMO_DOCTOR_PASSWORD_1: generated-ci-doctor-ellis-only
+      DEMO_DOCTOR_PASSWORD_2: generated-ci-doctor-lane-only
+      DEMO_DOCTOR_PASSWORD_3: generated-ci-doctor-park-only
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+      - run: corepack enable && corepack prepare pnpm@11.25.0 --activate
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check && pnpm lint && pnpm typecheck
+      - run: pnpm db:validate && pnpm db:migrate && pnpm db:migrate
+      - run: pnpm test && pnpm test:integration
+      - run: pnpm build && pnpm db:seed
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Run real-stack browser tests (deterministic AI)
+        run: |
+          pnpm start:api >/tmp/smartclinic-api.log 2>&1 & api=$!
+          pnpm start:worker >/tmp/smartclinic-worker.log 2>&1 & worker=$!
+          pnpm --filter @smartclinic/web start --hostname 127.0.0.1 >/tmp/smartclinic-web.log 2>&1 & web=$!
+          trap 'kill "$api" "$worker" "$web" 2>/dev/null || true' EXIT
+          curl --retry 30 --retry-connrefused --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:4100/api/v1/health/ready >/dev/null
+          curl --retry 30 --retry-connrefused --retry-all-errors --retry-delay 1 -fsS http://localhost:3000/login >/dev/null
+          pnpm test:e2e

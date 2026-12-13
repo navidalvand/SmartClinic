@@ -1,0 +1,62 @@
+{
+  "name": "smartclinic",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24.24.0 <25",
+    "pnpm": "11.25.0"
+  },
+  "scripts": {
+    "dev:api": "node --import tsx apps/api/src/main.ts",
+    "dev:web": "pnpm --filter @smartclinic/web dev",
+    "dev:worker": "node --import tsx apps/api/src/worker.ts",
+    "start:api": "node apps/api/dist/apps/api/src/main.js",
+    "start:worker": "node apps/api/dist/apps/api/src/worker.js",
+    "build": "pnpm build:api && pnpm build:web",
+    "build:api": "tsc -p apps/api/tsconfig.build.json",
+    "build:web": "pnpm --filter @smartclinic/web build",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit && pnpm --filter @smartclinic/web typecheck",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:validate": "prisma validate --schema packages/database/prisma/schema.prisma",
+    "db:seed": "node --import tsx apps/api/src/seed.ts",
+    "test": "pnpm test:unit && pnpm test:eval",
+    "test:unit": "node --import tsx --test tests/unit/*.test.ts",
+    "test:integration": "node --import tsx --test --test-concurrency=1 tests/integration/*.test.ts",
+    "test:eval": "node --import tsx --test tests/evals/*.test.ts",
+    "test:e2e": "playwright test",
+    "usage:report": "node --import tsx apps/api/src/usage-report.ts",
+    "demo:record": "node --import tsx scripts/record-demo.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.2.12",
+    "@nestjs/core": "11.2.12",
+    "@nestjs/platform-express": "11.2.12",
+    "@nestjs/swagger": "11.4.8",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "pg": "8.23.1",
+    "argon2": "0.45.3",
+    "zod": "4.6.7",
+    "@js-temporal/polyfill": "0.5.1",
+    "express": "5.2.1"
+  },
+  "devDependencies": {
+    "prisma": "6.19.3",
+    "tsx": "4.21.0",
+    "typescript": "5.9.3",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "@types/express": "5.0.6",
+    "@playwright/test": "1.66.0",
+    "@axe-core/playwright": "4.14.1",
+    "eslint": "10.17.0",
+    "prettier": "3.10.2",
+    "typescript-eslint": "8.75.0",
+    "embedded-postgres": "17.12.0-beta.19",
+    "@prisma/client": "6.19.3"
+  }
+}

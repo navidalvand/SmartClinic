@@ -14,3 +14,10 @@ artifacts/
 *.webm
 *.mp4
 *.sqlite*
+
+apps/web/.next-*/
+*.tsbuildinfo
+
+apps/web/AGENTS.md
+
+apps/web/next-env.d.ts

@@ -1,0 +1,20 @@
+{
+  "revision": "openai-standard-2026-12-13-v1",
+  "effectiveDate": "2026-12-13",
+  "currency": "USD",
+  "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-5.4-mini#pricing",
+  "rates": [
+    {
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputPerMillion": "0.75",
+      "cachedInputPerMillion": "0.075",
+      "outputPerMillion": "4.50"
+    },
+    {
+      "model": "gpt-5.4-mini",
+      "inputPerMillion": "0.75",
+      "cachedInputPerMillion": "0.075",
+      "outputPerMillion": "4.50"
+    }
+  ]
+}

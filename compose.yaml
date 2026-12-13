@@ -1,0 +1,87 @@
+name: smartclinic-demo
+x-common: &common
+  image: smartclinic-demo:local
+  environment: &env
+    NODE_ENV: development
+    DATABASE_URL: ${DATABASE_URL:?provide the Compose PostgreSQL connection}
+    APP_ORIGIN: http://localhost:3000
+    SESSION_COOKIE_SECURE: "false"
+    BIND_HOST: 0.0.0.0
+    PORT: "4100"
+    AI_PROVIDER: ${AI_PROVIDER:-mock}
+    AI_API_KEY: ${AI_API_KEY:-}
+    AI_CHAT_MODEL: ${AI_CHAT_MODEL:-}
+    AI_SAFETY_MODEL: ${AI_SAFETY_MODEL:-}
+    AI_SUMMARY_MODEL: ${AI_SUMMARY_MODEL:-}
+    AI_PRICE_CONFIG_PATH: ${AI_PRICE_CONFIG_PATH:-}
+    NOTIFICATION_PROVIDER: logging
+    CLINIC_TIMEZONE: ${CLINIC_TIMEZONE:-Asia/Tehran}
+    NEXT_TELEMETRY_DISABLED: "1"
+services:
+  db:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_DB: smartclinic
+      POSTGRES_USER: smartclinic
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set a local demo database password}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "smartclinic", "-d", "smartclinic"]
+      start_period: 5s
+      interval: 3s
+      timeout: 2s
+      retries: 15
+  migrate:
+    <<: *common
+    image: smartclinic-migration:local
+    command: ["pnpm", "db:migrate"]
+    build:
+      context: .
+      target: migration
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [backend]
+  api:
+    <<: *common
+    build:
+      context: .
+      target: runtime
+      args:
+        API_ORIGIN: http://api:4100
+    command: ["pnpm", "start:api"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [backend]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4100/api/v1/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  worker:
+    <<: *common
+    command: ["pnpm", "start:worker"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [backend]
+  web:
+    image: smartclinic-demo:local
+    environment:
+      API_ORIGIN: http://api:4100
+      NEXT_TELEMETRY_DISABLED: "1"
+    command: ["pnpm", "--filter", "@smartclinic/web", "start", "--hostname", "0.0.0.0"]
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ["127.0.0.1:3000:3000"]
+    networks: [backend, frontend]
+volumes:
+  pgdata:
+networks:
+  backend: {}
+  frontend: {}

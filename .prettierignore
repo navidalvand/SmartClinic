@@ -1,0 +1,10 @@
+node_modules
+dist
+.next
+pnpm-lock.yaml
+test-results
+playwright-report
+artifacts
+
+.next-*
+*.tsbuildinfo

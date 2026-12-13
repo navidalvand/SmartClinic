@@ -1,0 +1,41 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "allowJs": true
+  },
+  "include": [
+    "next-env.d.ts",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    ".next/doctor-e2e.fj2HcQ/types/**/*.ts",
+    ".next/doctor-e2e.fj2HcQ/dev/types/**/*.ts",
+    ".next-visual/types/**/*.ts",
+    ".next-visual/dev/types/**/*.ts",
+    ".next-patient/types/**/*.ts",
+    ".next-patient/dev/types/**/*.ts",
+    ".next-video/types/**/*.ts",
+    ".next-video/dev/types/**/*.ts"
+  ],
+  "exclude": ["node_modules"]
+}

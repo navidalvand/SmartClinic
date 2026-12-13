@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "noEmit": false, "rootDir": "../..", "outDir": "dist", "sourceMap": false },
+  "include": [
+    "src/**/*.ts",
+    "../../packages/contracts/src/**/*.ts",
+    "../../packages/ai-provider/src/**/*.ts"
+  ],
+  "exclude": ["**/*.test.ts", "**/node_modules", "dist"]
+}

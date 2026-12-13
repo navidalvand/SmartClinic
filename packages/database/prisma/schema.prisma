@@ -1,0 +1,381 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model action_proposals {
+  id                     String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversation_id        String            @db.Uuid
+  patient_id             String            @db.Uuid
+  kind                   String
+  normalized_args        Json
+  expected_version       Int?
+  safety_version         Int
+  expires_at             DateTime          @db.Timestamptz(6)
+  consumed_at            DateTime?         @db.Timestamptz(6)
+  result_ref             String?           @db.Uuid
+  status                 String            @default("PENDING")
+  source_start_sequence  Int?
+  source_cutoff_sequence Int?
+  created_at             DateTime          @default(now()) @db.Timestamptz(6)
+  conversations          conversations     @relation(fields: [conversation_id, patient_id], references: [id, patient_id], onDelete: NoAction, onUpdate: NoAction)
+  users                  users             @relation(fields: [patient_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  calendar_entries       calendar_entries? @relation(fields: [result_ref], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([conversation_id, patient_id, created_at(sort: Desc)], map: "proposals_conversation_patient_idx")
+  @@index([patient_id, status], map: "proposals_patient_status_idx")
+  @@index([result_ref], map: "proposals_result_idx")
+}
+
+model ai_runs {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  trace_id   String     @unique
+  created_at DateTime   @default(now()) @db.Timestamptz(6)
+  ai_steps   ai_steps[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ai_steps {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  run_id              String   @db.Uuid
+  stage               String
+  tool_name           String?
+  provider            String
+  model_id            String?
+  prompt_version      String
+  tool_schema_version String
+  status              String
+  attempt             Int
+  latency_ms          Int
+  input_tokens        Int?
+  output_tokens       Int?
+  cached_input_tokens Int?
+  price_revision      String?
+  cost_usd            Decimal? @db.Decimal(30, 18)
+  cost_kind           String
+  error_code          String?
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+  ai_runs             ai_runs  @relation(fields: [run_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([run_id, created_at], map: "ai_steps_run_idx")
+}
+
+model appointment_events {
+  id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appointment_id    String           @db.Uuid
+  actor_id          String?          @db.Uuid
+  action            String
+  previous_schedule Json?
+  new_schedule      Json?
+  trace_id          String
+  created_at        DateTime         @default(now()) @db.Timestamptz(6)
+  users             users?           @relation(fields: [actor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  calendar_entries  calendar_entries @relation(fields: [appointment_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([actor_id], map: "appointment_events_actor_idx")
+  @@index([appointment_id, created_at], map: "appointment_events_entry_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model appointment_summaries {
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appointment_id     String           @db.Uuid
+  source_revision    Int
+  source_cutoff      Int?
+  structured_summary Json?
+  status             String           @default("PENDING")
+  model_id           String?
+  created_at         DateTime         @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime         @default(now()) @db.Timestamptz(6)
+  calendar_entries   calendar_entries @relation(fields: [appointment_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([appointment_id, source_revision])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This table contains exclusion constraints and requires additional setup for migrations. Visit https://pris.ly/d/exclusion-constraints for more info.
+model availability_rules {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  doctor_id     String   @db.Uuid
+  local_weekday Int      @db.SmallInt
+  local_start   DateTime @db.Time(0)
+  local_end     DateTime @db.Time(0)
+  active        Boolean  @default(true)
+  doctors       doctors  @relation(fields: [doctor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([doctor_id], map: "availability_rules_doctor_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This table contains exclusion constraints and requires additional setup for migrations. Visit https://pris.ly/d/exclusion-constraints for more info.
+model calendar_entries {
+  id                      String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  doctor_id               String                    @db.Uuid
+  kind                    String
+  patient_id              String?                   @db.Uuid
+  start_at                DateTime                  @db.Timestamptz(6)
+  end_at                  DateTime                  @db.Timestamptz(6)
+  status                  String                    @default("CONFIRMED")
+  version                 Int                       @default(1)
+  reason                  String?
+  conversation_id         String?                   @db.Uuid
+  source_start_sequence   Int?
+  source_cutoff_sequence  Int?
+  source_revision         Int                       @default(1)
+  created_at              DateTime                  @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime                  @default(now()) @db.Timestamptz(6)
+  action_proposals        action_proposals[]
+  appointment_events      appointment_events[]
+  appointment_summaries   appointment_summaries[]
+  conversations           conversations?            @relation(fields: [conversation_id, patient_id], references: [id, patient_id], onDelete: NoAction, onUpdate: NoAction)
+  doctors                 doctors                   @relation(fields: [doctor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                   users?                    @relation(fields: [patient_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  notification_deliveries notification_deliveries[]
+  summary_access_events   summary_access_events[]
+
+  @@index([conversation_id, patient_id], map: "calendar_conversation_patient_idx")
+  @@index([doctor_id, start_at, id], map: "calendar_doctor_start_idx")
+  @@index([patient_id, start_at, id], map: "calendar_patient_start_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model chat_turns {
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversation_id   String          @db.Uuid
+  client_message_id String          @db.Uuid
+  status            String          @default("PROCESSING")
+  lease_until       DateTime?       @db.Timestamptz(6)
+  fencing_version   Int             @default(1)
+  request_hash      String?
+  response          Json?
+  created_at        DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime        @default(now()) @db.Timestamptz(6)
+  conversations     conversations   @relation(fields: [conversation_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  messages          messages[]
+  safety_events     safety_events[]
+
+  @@unique([conversation_id, client_message_id])
+  @@unique([id, conversation_id])
+  @@index([conversation_id, updated_at(sort: Desc)], map: "chat_turns_conversation_updated_idx")
+  @@index([status, lease_until], map: "chat_turns_lease_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model clinic_settings {
+  id                     Int      @id @default(1) @db.SmallInt
+  name                   String
+  address                String
+  phone                  String?
+  timezone               String   @default("Asia/Tehran")
+  cancellation_policy    String
+  emergency_contact_text String
+  opening_hours          String
+  arrival_guidance       String
+  updated_at             DateTime @default(now()) @db.Timestamptz(6)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model conversations {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  patient_id       String             @db.Uuid
+  state            String             @default("OPEN")
+  safety_status    String             @default("SAFE")
+  safety_version   Int                @default(0)
+  created_at       DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime           @default(now()) @db.Timestamptz(6)
+  action_proposals action_proposals[]
+  calendar_entries calendar_entries[]
+  chat_turns       chat_turns[]
+  users            users              @relation(fields: [patient_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  messages         messages[]
+  safety_events    safety_events[]
+
+  @@unique([id, patient_id])
+  @@index([patient_id, updated_at(sort: Desc), id], map: "conversations_owner_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model doctors {
+  id                           String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                      String                  @unique @db.Uuid
+  specialty                    String
+  active                       Boolean                 @default(true)
+  appointment_duration_minutes Int                     @default(30)
+  public_profile               Json                    @default("{}")
+  schedule_revision            Int                     @default(1)
+  created_at                   DateTime                @default(now()) @db.Timestamptz(6)
+  availability_rules           availability_rules[]
+  calendar_entries             calendar_entries[]
+  users                        users                   @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  summary_access_events        summary_access_events[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model faq_entries {
+  id              String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  question        String
+  approved_answer String
+  category        String  @unique
+  active          Boolean @default(true)
+  revision        Int     @default(1)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model idempotency_records {
+  principal_id String   @db.Uuid
+  operation    String
+  key          String
+  request_hash String
+  response     Json?
+  status       Int?
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  users        users    @relation(fields: [principal_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([principal_id, operation, key])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model jobs {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type            String
+  dedupe_key      String    @unique
+  payload         Json
+  run_at          DateTime  @db.Timestamptz(6)
+  status          String    @default("PENDING")
+  attempts        Int       @default(0)
+  lease_until     DateTime? @db.Timestamptz(6)
+  fencing_version Int       @default(0)
+  last_error_code String?
+  trace_id        String
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([status, run_at], map: "jobs_due_idx")
+  @@index([status, lease_until], map: "jobs_lease_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model messages {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversation_id String        @db.Uuid
+  turn_id         String        @db.Uuid
+  role            String
+  content         String
+  sequence        Int
+  created_at      DateTime      @default(now()) @db.Timestamptz(6)
+  conversations   conversations @relation(fields: [conversation_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  chat_turns      chat_turns    @relation(fields: [turn_id, conversation_id], references: [id, conversation_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([conversation_id, sequence])
+  @@unique([turn_id, role])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model notification_deliveries {
+  id                  String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appointment_id      String           @db.Uuid
+  appointment_version Int
+  scheduled_at        DateTime         @db.Timestamptz(6)
+  channel             String
+  provider_ref        String?
+  status              String
+  dedupe_key          String           @unique
+  created_at          DateTime         @default(now()) @db.Timestamptz(6)
+  calendar_entries    calendar_entries @relation(fields: [appointment_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([appointment_id, appointment_version], map: "notification_delivery_entry_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model patient_safety_states {
+  patient_id         String         @id @db.Uuid
+  status             String         @default("SAFE")
+  version            Int            @default(0)
+  active_incident_id String?        @db.Uuid
+  active_assessments Int            @default(0)
+  updated_at         DateTime       @default(now()) @db.Timestamptz(6)
+  safety_events      safety_events? @relation(fields: [active_incident_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users              users          @relation(fields: [patient_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([active_incident_id], map: "safety_states_incident_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model safety_events {
+  id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversation_id       String                  @db.Uuid
+  turn_id               String                  @db.Uuid
+  decision              String
+  category              String?
+  rule_version          String
+  created_at            DateTime                @default(now()) @db.Timestamptz(6)
+  patient_safety_states patient_safety_states[]
+  conversations         conversations           @relation(fields: [conversation_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  chat_turns            chat_turns              @relation(fields: [turn_id, conversation_id], references: [id, conversation_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([conversation_id, created_at], map: "safety_events_conversation_idx")
+  @@index([turn_id], map: "safety_events_turn_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model sessions {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id     String    @db.Uuid
+  token_hash  String    @unique
+  csrf_secret String
+  expires_at  DateTime  @db.Timestamptz(6)
+  revoked_at  DateTime? @db.Timestamptz(6)
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  users       users     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([expires_at], map: "sessions_expiry_idx")
+  @@index([user_id], map: "sessions_user_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model summary_access_events {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appointment_id   String           @db.Uuid
+  source_revision  Int
+  doctor_id        String           @db.Uuid
+  trace_id         String
+  created_at       DateTime         @default(now()) @db.Timestamptz(6)
+  calendar_entries calendar_entries @relation(fields: [appointment_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  doctors          doctors          @relation(fields: [doctor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([doctor_id, created_at], map: "summary_access_doctor_idx")
+  @@index([appointment_id, created_at], map: "summary_access_entry_idx")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model users {
+  id                    String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  normalized_email      String                 @unique
+  password_hash         String
+  role                  String
+  display_name          String
+  active                Boolean                @default(true)
+  reminders_opt_in      Boolean                @default(true)
+  created_at            DateTime               @default(now()) @db.Timestamptz(6)
+  action_proposals      action_proposals[]
+  appointment_events    appointment_events[]
+  calendar_entries      calendar_entries[]
+  conversations         conversations[]
+  doctors               doctors?
+  idempotency_records   idempotency_records[]
+  patient_safety_states patient_safety_states?
+  sessions              sessions[]
+}
+
+model worker_heartbeats {
+  worker_id  String   @id @db.Uuid
+  updated_at DateTime @db.Timestamptz(6)
+
+  @@index([updated_at], map: "worker_heartbeats_recent_idx")
+}

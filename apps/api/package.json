@@ -1,0 +1,9 @@
+{
+  "name": "@smartclinic/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "node dist/apps/api/src/main.js",
+    "build": "tsc -p tsconfig.build.json"
+  }
+}
