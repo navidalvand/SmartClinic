@@ -6,9 +6,9 @@ Read [architecture](ARCHITECTURE.md), [execution status](docs/EXECUTION_STATUS.m
 
 ## Demo walkthrough
 
-[![Watch the SmartClinic video walkthrough](docs/media/SmartClinic_Walkthrough_Preview.jpg)](docs/media/SmartClinic_Walkthrough.mp4)
+[![Download the SmartClinic demo video](docs/media/SmartClinic_Walkthrough_Preview.jpg)](https://raw.githubusercontent.com/navidalvand/SmartClinic/main/docs/media/SmartClinic_Walkthrough.mp4)
 
-[Watch the 2:41 walkthrough](docs/media/SmartClinic_Walkthrough.mp4) · [Download MP4](https://raw.githubusercontent.com/navidalvand/SmartClinic/main/docs/media/SmartClinic_Walkthrough.mp4)
+[Download the 2:41 walkthrough (MP4)](https://raw.githubusercontent.com/navidalvand/SmartClinic/main/docs/media/SmartClinic_Walkthrough.mp4)
 
 See the patient and clinician workflows, including emergency guardrails, using synthetic data and demo AI.
 
